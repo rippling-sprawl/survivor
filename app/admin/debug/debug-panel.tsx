@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { toast } from '@/components/toast';
 import { Notice } from '@/components/ui';
 
 /**
@@ -89,7 +90,6 @@ export function DebugPanel() {
 
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
 
   const [episodeResult, setEpisodeResult] = useState<EpisodeResult | null>(null);
   const [scoreResult, setScoreResult] = useState<ScoreResult | null>(null);
@@ -121,8 +121,6 @@ export function DebugPanel() {
     onDone: (payload: Record<string, unknown>) => void,
   ) {
     setBusy(key);
-    setError(null);
-    setNote(null);
     try {
       const response = await fetch(url, {
         method: 'POST',
@@ -135,7 +133,7 @@ export function DebugPanel() {
       if (payload.status !== undefined) setStatus(payload.status as DebugStatus);
       if (payload.gate !== undefined) setGate(payload.gate as Gate);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'That did not work.');
+      toast(cause instanceof Error ? cause.message : 'That did not work.', 'error');
     } finally {
       setBusy(null);
     }
@@ -143,13 +141,13 @@ export function DebugPanel() {
 
   const arm = () =>
     run('arm', '/api/admin/debug', { action: 'arm' }, () => {
-      setNote('Debug mode is armed for this browser for the next two hours.');
+      toast('Debug mode is armed for this browser for the next two hours.', 'ok');
       void load();
     });
 
   const disarm = () =>
     run('disarm', '/api/admin/debug', { action: 'disarm' }, () => {
-      setNote('Debug mode disarmed. The dummy data is untouched — clean it up before you go.');
+      toast('Debug mode disarmed. The dummy data is untouched — clean it up before you go.', 'ok');
       setStatus(null);
     });
 
@@ -159,10 +157,11 @@ export function DebugPanel() {
       setScoreResult(null);
       setCleanupResult(null);
       setRecap('');
-      setNote(
+      toast(
         payload.replacedExisting
           ? `Replaced the previous debug season. ${payload.castaways} castaways loaded.`
           : `Debug season created with ${payload.castaways} castaways.`,
+        'ok',
       );
     });
 
@@ -177,8 +176,9 @@ export function DebugPanel() {
         setScoreResult(null);
         setRecap(result.suggestedRecapText);
         setDoubleElimination(false);
-        setNote(
+        toast(
           `Episode ${result.episode.episodeNumber} is open, with ${result.submissions.length} dummy submissions filed.`,
+          'ok',
         );
       },
     );
@@ -187,10 +187,11 @@ export function DebugPanel() {
     run('score', '/api/admin/debug/score', { text: recap }, (payload) => {
       const result = payload as unknown as ScoreResult;
       setScoreResult(result);
-      setNote(
+      toast(
         result.mismatches.length === 0
           ? 'Scoring agrees with the independent check on every participant.'
           : `${result.mismatches.length} participant(s) scored differently than expected — see below.`,
+        result.mismatches.length === 0 ? 'ok' : 'error',
       );
     });
 
@@ -202,10 +203,11 @@ export function DebugPanel() {
       setEpisodeResult(null);
       setScoreResult(null);
       setRecap('');
-      setNote(
+      toast(
         result.remaining.length === 0
           ? 'Database is clean — no debug rows remain.'
           : 'Cleanup ran but some rows are still present.',
+        result.remaining.length === 0 ? 'ok' : 'error',
       );
     });
   };
@@ -218,7 +220,6 @@ export function DebugPanel() {
   return (
     <div className="stack">
       {error && <Notice tone="error">{error}</Notice>}
-      {note && <Notice tone={scoreResult?.mismatches.length ? 'error' : 'ok'}>{note}</Notice>}
 
       {/* -- the gate ------------------------------------------------------------------------- */}
       <section className="card stack">

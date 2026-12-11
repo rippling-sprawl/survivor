@@ -130,7 +130,8 @@ textarea {
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: .75rem;
+  padding-bottom: 1rem;
 }
 
 .muted {
@@ -488,7 +489,7 @@ textarea {
 
 .table th,
 .table td {
-  padding: 0.6rem 0.85rem;
+  padding: 0.2rem 0.85rem;
   text-align: right;
   white-space: nowrap;
   border-bottom: 1px solid var(--hairline-soft);
@@ -499,6 +500,7 @@ textarea {
   font-size: 0.74rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  text-align: left;
   color: var(--sand);
   background: var(--forest);
   position: sticky;
@@ -507,7 +509,8 @@ textarea {
 }
 
 .table .col-rank,
-.table .col-name {
+.table .col-name,
+.table .text {
   text-align: left;
 }
 
@@ -517,7 +520,10 @@ textarea {
   left: 0;
   z-index: 1;
   background: var(--sand-deep);
-  width: 3.2rem;
+  width: 2rem;
+  padding-inline: 0.6rem 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
 }
 .table .col-name {
   position: sticky;
@@ -528,17 +534,23 @@ textarea {
   letter-spacing: 0.05em;
   font-size: 1.02rem;
 }
+/* A parenthetical tag in a name, e.g. "(Freshlist)", set smaller than the name itself. */
+.name-aside {
+  font-size: 0.78em;
+}
 /* Only offset the name past the rank column in tables that actually have one. */
 .table .col-rank + .col-name {
-  left: 3.2rem;
+  left: 2rem;
+  padding-left: 0.35rem;
 }
 .table thead .col-rank,
 .table thead .col-name {
   z-index: 3;
-  background: var(--forest-deep);
+  background: var(--forest);
+  color: var(--sand);
 }
 
-.table .col-total {
+.table td.col-total {
   font-family: var(--font-display);
   font-size: 1.1rem;
   color: var(--sunset-ink);
@@ -592,6 +604,83 @@ textarea {
   border-bottom: 0;
   background: var(--sand-deep);
 }
+/* The castaway a winner simulation is playing out, framed top to bottom. */
+.table .simulated {
+  border-inline: 2px solid var(--sunset);
+}
+.table thead th.simulated {
+  color: var(--sun);
+}
+.simulate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+.simulate__label {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+/* A compact select in the site's own style; see components/dropdown.tsx. */
+.dropdown {
+  position: relative;
+  display: inline-block;
+}
+.dropdown__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 11rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.9rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--linen);
+  cursor: pointer;
+}
+.dropdown__trigger:hover,
+.dropdown__trigger[aria-expanded='true'] {
+  border-color: var(--forest-light);
+}
+.dropdown__placeholder {
+  color: var(--ink-faint);
+}
+.dropdown__caret {
+  color: var(--forest);
+  font-size: 0.8em;
+}
+.dropdown__list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: var(--surface-raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.dropdown__option {
+  padding: 0.3rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dropdown__option--active {
+  background: rgba(30, 91, 57, 0.1);
+}
+.dropdown__option[aria-selected='true'] {
+  font-weight: 600;
+  color: var(--forest-deep);
+}
 .table thead th.eliminated .sort-button {
   text-decoration: line-through;
   opacity: 0.7;
@@ -629,6 +718,66 @@ textarea {
   border-color: rgba(30, 91, 57, 0.35);
   border-left-color: var(--forest);
   background: rgba(30, 91, 57, 0.1);
+}
+
+/* Toasts: notices pinned over the top of the viewport. The notice tints are translucent, so each
+   is layered over an opaque surface to stay legible above whatever scrolls beneath. */
+.toaster {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(34rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  pointer-events: auto;
+  box-shadow: var(--shadow);
+  background: linear-gradient(rgba(201, 146, 46, 0.12), rgba(201, 146, 46, 0.12)), var(--surface-raised);
+  animation: toast-in 180ms ease-out;
+}
+.toast.notice--error {
+  background: linear-gradient(rgba(242, 107, 33, 0.12), rgba(242, 107, 33, 0.12)), var(--surface-raised);
+}
+.toast.notice--ok {
+  background: linear-gradient(rgba(30, 91, 57, 0.1), rgba(30, 91, 57, 0.1)), var(--surface-raised);
+}
+.toast__message {
+  flex: 1;
+}
+.toast__close {
+  border: 0;
+  background: none;
+  padding: 0 0.15rem;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+/* An unanswered question the submit button scrolled to, clear of the sticky masthead. */
+.question--missing {
+  scroll-margin-top: 6rem;
+  border-color: var(--sunset-ink) !important;
+  box-shadow: 0 0 0 2px rgba(242, 107, 33, 0.25);
 }
 
 .list {
@@ -720,23 +869,37 @@ textarea {
 
 @media (max-width: 640px) {
   .page {
-    padding-block: 1.75rem 3rem;
+    padding-block: 1rem 3rem;
   }
   .card {
     padding: 1.15rem;
   }
 }
 
-/* Per-episode picks on the season archive: a collapsible grid under each scored episode. */
-.episode-picks {
-  flex-basis: 100%;
-  min-width: 0;
+/* Per-episode picks: a modal grid opened from the episodes table. */
+.picks-dialog {
+  width: min(100% - 2rem, 64rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow);
 }
-.episode-picks summary {
-  cursor: pointer;
+.picks-dialog::backdrop {
+  background: rgba(34, 48, 31, 0.45);
 }
-.episode-picks .table-scroll {
-  margin-top: 0.6rem;
+.picks-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+.picks-dialog .table-scroll {
+  max-height: calc(100dvh - 8rem);
+  overflow: auto;
 }
 .table td.pick {
   white-space: nowrap;

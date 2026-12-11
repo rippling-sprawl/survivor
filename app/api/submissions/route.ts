@@ -47,13 +47,13 @@ export async function POST(request: Request) {
       if (!valid) return fail('That late-entry code doesn’t match your name for this episode.', 403);
     }
 
-    // Only accept answers to questions this episode actually asked, and require the required ones.
+    // Only accept answers to questions this episode actually asked, and require every one of them.
     const answers: Record<string, string> = {};
     const missing: string[] = [];
     for (const question of form.questions) {
       const value = body.answers?.[question.id]?.trim();
       if (!value) {
-        if (question.isRequired) missing.push(question.prompt);
+        missing.push(question.prompt);
         continue;
       }
       if (question.options.length > 0 && !question.options.some((o) => o.value === value)) {

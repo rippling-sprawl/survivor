@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { toast } from '@/components/toast';
 import { StatusBadge } from '@/components/ui';
 import { CATEGORY_LABELS, isCustomKey, type QuestionScoringKey, type ScoringKey } from '@/lib/types';
 import type { Episode, Question, QuestionOption } from '@/lib/types';
@@ -84,12 +85,10 @@ function SourceRow({ source, href, row }: { source: string; href: string | null;
 export function ResultsEditor({ episodeId }: { episodeId: string }) {
   const [data, setData] = useState<EpisodeDetail | null>(null);
   const [wiki, setWiki] = useState<WikiPreview | null>(null);
-  const [wikiError, setWikiError] = useState<string | null>(null);
   const [wikiEpisode, setWikiEpisode] = useState('');
   const [entries, setEntries] = useState<Partial<Record<QuestionScoringKey, string[]>>>({});
   const [eliminated, setEliminated] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -111,7 +110,6 @@ export function ResultsEditor({ episodeId }: { episodeId: string }) {
   }, [load]);
 
   async function loadWiki() {
-    setWikiError(null);
     try {
       const response = await fetch(
         `/api/admin/wiki-preview?episodeId=${episodeId}&wikiEpisode=${encodeURIComponent(wikiEpisode)}`,
@@ -120,7 +118,7 @@ export function ResultsEditor({ episodeId }: { episodeId: string }) {
       if (!response.ok) throw new Error(body.error ?? 'Could not read the wikis.');
       setWiki(body);
     } catch (cause) {
-      setWikiError(cause instanceof Error ? cause.message : 'Could not read the wikis.');
+      toast(cause instanceof Error ? cause.message : 'Could not read the wikis.', 'error');
     }
   }
 
@@ -152,8 +150,6 @@ export function ResultsEditor({ episodeId }: { episodeId: string }) {
 
   async function save(score: boolean) {
     setBusy(true);
-    setError(null);
-    setMessage(null);
     try {
       const response = await fetch(`/api/admin/episodes/${episodeId}/answer-key`, {
         method: 'PUT',
@@ -162,16 +158,17 @@ export function ResultsEditor({ episodeId }: { episodeId: string }) {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? 'Could not save.');
-      setMessage(
+      toast(
         score
           ? ['Results saved and the season has been re-scored.', rosterSummary(body)]
               .filter(Boolean)
               .join(' ')
           : 'Results saved as a draft — nothing has been scored yet.',
+        'ok',
       );
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save.');
+      toast(cause instanceof Error ? cause.message : 'Could not save.', 'error');
     } finally {
       setBusy(false);
     }
@@ -191,7 +188,6 @@ export function ResultsEditor({ episodeId }: { episodeId: string }) {
       </div>
 
       {error && <div className="notice notice--error">{error}</div>}
-      {message && <div className="notice notice--ok">{message}</div>}
 
       <section className="card stack">
         <div className="card__title">
@@ -216,8 +212,6 @@ export function ResultsEditor({ episodeId }: { episodeId: string }) {
             aired with no tribal council. Check the rows below are the week you mean.
           </p>
         </div>
-
-        {wikiError && <div className="notice notice--error">{wikiError}</div>}
 
         {wiki && (
           <div className="stack" style={{ gap: '0.75rem' }}>

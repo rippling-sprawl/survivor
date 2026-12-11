@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { toast } from '@/components/toast';
 import { StatusBadge } from '@/components/ui';
 import { formatAirDate } from '@/lib/format';
 import type { Castaway, Episode, Season } from '@/lib/types';
@@ -64,7 +65,6 @@ export function FormsManager() {
 
   async function generate() {
     setBusy(true);
-    setError(null);
     try {
       const response = await fetch('/api/admin/episodes/generate', {
         method: 'POST',
@@ -81,7 +81,7 @@ export function FormsManager() {
       setAirDate('');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not generate.');
+      toast(cause instanceof Error ? cause.message : 'Could not generate.', 'error');
     } finally {
       setBusy(false);
     }
@@ -91,7 +91,6 @@ export function FormsManager() {
   async function setMergeEpisode(mergeEpisode: number | null) {
     if (!data) return;
     setBusy(true);
-    setError(null);
     try {
       const response = await fetch(`/api/admin/seasons/${data.season.id}`, {
         method: 'PATCH',
@@ -102,7 +101,7 @@ export function FormsManager() {
       if (!response.ok) throw new Error(body.error ?? 'Could not update the merge.');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not update the merge.');
+      toast(cause instanceof Error ? cause.message : 'Could not update the merge.', 'error');
     } finally {
       setBusy(false);
     }
@@ -116,7 +115,7 @@ export function FormsManager() {
       if (!response.ok) throw new Error(body.error ?? 'Could not rescore.');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not rescore.');
+      toast(cause instanceof Error ? cause.message : 'Could not rescore.', 'error');
     } finally {
       setBusy(false);
     }
@@ -124,7 +123,6 @@ export function FormsManager() {
 
   async function deleteEpisode(episode: Episode) {
     setBusy(true);
-    setError(null);
     try {
       const response = await fetch(`/api/admin/episodes/${episode.id}`, { method: 'DELETE' });
       const body = await response.json();
@@ -137,7 +135,7 @@ export function FormsManager() {
       await load();
     } catch (cause) {
       setPendingDelete(null);
-      setError(cause instanceof Error ? cause.message : 'Could not delete.');
+      toast(cause instanceof Error ? cause.message : 'Could not delete.', 'error');
     } finally {
       setBusy(false);
     }

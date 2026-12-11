@@ -10,7 +10,7 @@
  */
 
 const COOKIE_NAME = 'survivor_admin';
-const MAX_AGE_SECONDS = 60 * 60 * 12;
+const MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
 export { COOKIE_NAME as ADMIN_COOKIE };
 

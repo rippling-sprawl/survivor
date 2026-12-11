@@ -4,17 +4,32 @@
  */
 const ET = 'America/New_York';
 
+/** "Oct 07, '26" — the one date style used across the site. */
+function shortDate(date: Date, timeZone: string): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', year: '2-digit', timeZone })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  ) as Record<string, string>;
+  return `${parts.month} ${parts.day}, '${parts.year}`;
+}
+
 export function formatDeadline(iso: string | null): string | null {
+  return formatTimestamp(iso);
+}
+
+/** "Wed, Dec 09, '26, 7:42 PM EST" — any instant, e.g. when picks were last saved. */
+export function formatTimestamp(iso: string | null): string | null {
   if (!iso) return null;
-  return new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
+  const date = new Date(iso);
+  const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: ET }).format(date);
+  const time = new Intl.DateTimeFormat('en-US', {
     hour: 'numeric',
     minute: '2-digit',
     timeZone: ET,
     timeZoneName: 'short',
-  }).format(new Date(iso));
+  }).format(date);
+  return `${weekday}, ${shortDate(date, ET)}, ${time}`;
 }
 
 export function formatAirDate(date: string | null): string | null {
@@ -22,12 +37,7 @@ export function formatAirDate(date: string | null): string | null {
   // Date-only values must not be shifted by the viewer's offset, so parse as UTC noon.
   const parsed = new Date(`${date}T12:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return date;
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(parsed);
+  return shortDate(parsed, 'UTC');
 }
 
 /**

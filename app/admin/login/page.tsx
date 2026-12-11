@@ -3,11 +3,13 @@
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { toast } from '@/components/toast';
 
 function LoginForm() {
   const params = useSearchParams();
   const [passcode, setPasscode] = useState('');
-  const [error, setError] = useState<string | null>(
+  // Not a click response, so this one stays inline.
+  const [error] = useState<string | null>(
     params.get('error') === 'unconfigured'
       ? 'Admin is not configured yet — set ADMIN_PASSCODE and SESSION_SECRET in .env.local.'
       : null,
@@ -17,7 +19,6 @@ function LoginForm() {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setError(null);
     try {
       const response = await fetch('/api/admin/login', {
         method: 'POST',
@@ -31,7 +32,7 @@ function LoginForm() {
       // navigation replays that redirect and the form appears to hang; a full load drops the cache.
       window.location.assign(params.get('next') ?? '/admin/forms');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not sign in.');
+      toast(cause instanceof Error ? cause.message : 'Could not sign in.', 'error');
       setBusy(false);
     }
   }

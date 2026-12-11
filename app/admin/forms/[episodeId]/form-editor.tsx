@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { toast } from '@/components/toast';
 import { StatusBadge } from '@/components/ui';
 import type { Episode, EpisodeNote, EpisodeStatus, Question, QuestionOption } from '@/lib/types';
 
@@ -34,7 +35,6 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
   const [data, setData] = useState<EpisodeDetail | null>(null);
   const [drafts, setDrafts] = useState<Record<string, { prompt: string; helpText: string; points: string }>>({});
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(EMPTY_NEW_QUESTION);
   const [lateName, setLateName] = useState('');
@@ -70,8 +70,6 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
   async function saveQuestions() {
     if (!data) return;
     setBusy(true);
-    setError(null);
-    setMessage(null);
     try {
       const updates = data.questions
         .filter((q) => {
@@ -91,7 +89,7 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
         }));
 
       if (updates.length === 0) {
-        setMessage('Nothing changed.');
+        toast('Nothing changed.');
         return;
       }
 
@@ -102,10 +100,10 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? 'Could not save.');
-      setMessage(`Saved ${updates.length} question${updates.length === 1 ? '' : 's'}.`);
+      toast(`Saved ${updates.length} question${updates.length === 1 ? '' : 's'}.`, 'ok');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save.');
+      toast(cause instanceof Error ? cause.message : 'Could not save.', 'error');
     } finally {
       setBusy(false);
     }
@@ -114,8 +112,6 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
   /** Removing parks a question in the inactive section; enabling puts it back on the form. */
   async function setQuestionActive(questionId: string, active: boolean) {
     setBusy(true);
-    setError(null);
-    setMessage(null);
     try {
       const response = await fetch(`/api/admin/episodes/${episodeId}/questions`, {
         method: 'PATCH',
@@ -126,7 +122,7 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
       if (!response.ok) throw new Error(body.error ?? 'Could not update the question.');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not update the question.');
+      toast(cause instanceof Error ? cause.message : 'Could not update the question.', 'error');
     } finally {
       setBusy(false);
     }
@@ -135,8 +131,6 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
   async function saveNotes() {
     if (!notes) return;
     setBusy(true);
-    setError(null);
-    setMessage(null);
     try {
       const response = await fetch(`/api/admin/episodes/${episodeId}`, {
         method: 'PATCH',
@@ -146,10 +140,10 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? 'Could not save the notes.');
       setNotes(body.episode.notes);
-      setMessage('Notes saved.');
+      toast('Notes saved.', 'ok');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save the notes.');
+      toast(cause instanceof Error ? cause.message : 'Could not save the notes.', 'error');
     } finally {
       setBusy(false);
     }
@@ -160,8 +154,6 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
 
   async function addQuestion() {
     setBusy(true);
-    setError(null);
-    setMessage(null);
     try {
       const options =
         adding.source === 'custom'
@@ -180,10 +172,10 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? 'Could not add the question.');
       setAdding(EMPTY_NEW_QUESTION);
-      setMessage('Question added.');
+      toast('Question added.', 'ok');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not add the question.');
+      toast(cause instanceof Error ? cause.message : 'Could not add the question.', 'error');
     } finally {
       setBusy(false);
     }
@@ -191,7 +183,6 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
 
   async function makeLateCode(event: React.FormEvent) {
     event.preventDefault();
-    setError(null);
     setLateCode(null);
     try {
       const response = await fetch(`/api/admin/episodes/${episodeId}/late-code`, {
@@ -203,14 +194,12 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
       if (!response.ok) throw new Error(body.error ?? 'Could not make a code.');
       setLateCode(body);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not make a code.');
+      toast(cause instanceof Error ? cause.message : 'Could not make a code.', 'error');
     }
   }
 
   async function setStatus(status: EpisodeStatus) {
     setBusy(true);
-    setError(null);
-    setMessage(null);
     try {
       const response = await fetch(`/api/admin/episodes/${episodeId}/status`, {
         method: 'POST',
@@ -221,7 +210,7 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
       if (!response.ok) throw new Error(body.error ?? 'Could not change status.');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not change status.');
+      toast(cause instanceof Error ? cause.message : 'Could not change status.', 'error');
     } finally {
       setBusy(false);
     }
@@ -290,7 +279,6 @@ export function FormEditor({ episodeId }: { episodeId: string }) {
       </p>
 
       {error && <div className="notice notice--error">{error}</div>}
-      {message && <div className="notice notice--ok">{message}</div>}
 
       {episode.status === 'approved' && (
         <p className="muted small" style={{ margin: 0 }}>

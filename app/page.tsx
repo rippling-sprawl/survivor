@@ -5,14 +5,17 @@ import {
   getCurrentSeason,
   isAcceptingPicks,
   listCastaways,
+  listEpisodeSubmissions,
   listEpisodes,
+  listUsers,
 } from '@/lib/db';
+import { isAdmin } from '@/lib/admin-gate';
 import { SetupNotice } from '@/components/setup-notice';
 import { PicksCta } from './picks-cta';
 import { StatusBadge } from '@/components/ui';
 import { TribeBadge } from '@/components/tribe-badge';
 import { castFor } from '@/lib/cast';
-import { formatAirDate, formatDeadline } from '@/lib/format';
+import { formatAirDate, formatDeadline, formatTimestamp } from '@/lib/format';
 import type { Castaway, Episode, Season } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -27,6 +30,8 @@ export default async function HomePage() {
           listCastaways(season.id),
         ])
       : [null, [], []];
+    const submissionStatus =
+      episode && (await isAdmin()) ? await getSubmissionStatus(episode.id) : null;
     const open = episode ? isAcceptingPicks(episode) : false;
     const deadline = formatDeadline(episode?.locksAt ?? null);
     const upcoming = season && episode ? nextEpisode(season, episode, episodes) : null;
@@ -100,6 +105,10 @@ export default async function HomePage() {
           )}
         </section>
 
+        {episode && submissionStatus && (
+          <SubmissionStatus episode={episode} rows={submissionStatus} />
+        )}
+
         {season && castaways.length > 0 && <CastSection season={season} castaways={castaways} />}
 
         <section className="card stack">
@@ -160,7 +169,65 @@ function nextEpisode(
   return { episodeNumber: number, title: null, airDate };
 }
 
-/** Who is still playing, grouped by tribe, then everyone voted out in the order they left. */
+interface SubmissionStatusRow {
+  userId: string;
+  displayName: string;
+  submittedAt: string | null;
+}
+
+/** Every pool member against this episode's submissions — the admin's "who's still missing?". */
+async function getSubmissionStatus(episodeId: string): Promise<SubmissionStatusRow[]> {
+  const [users, submissions] = await Promise.all([listUsers(), listEpisodeSubmissions(episodeId)]);
+  const submittedAtByUser = new Map(submissions.map((s) => [s.userId, s.submittedAt]));
+  return users.map((user) => ({
+    userId: user.id,
+    displayName: user.displayName,
+    submittedAt: submittedAtByUser.get(user.id) ?? null,
+  }));
+}
+
+function SubmissionStatus({ episode, rows }: { episode: Episode; rows: SubmissionStatusRow[] }) {
+  const submitted = rows.filter((row) => row.submittedAt).length;
+
+  return (
+    <section className="card stack">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h2>Submission status</h2>
+        <span className="muted small">
+          Ep. {episode.episodeNumber} &middot; {submitted} of {rows.length} in
+        </span>
+      </div>
+      {rows.length === 0 ? (
+        <p className="muted" style={{ margin: 0 }}>
+          No players yet.
+        </p>
+      ) : (
+        <div className="table-scroll">
+          <table className="table">
+            <thead>
+              <tr>
+                <th className="col-name">Player</th>
+                <th className="text">Last saved</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.userId}>
+                  <td className="col-name">{row.displayName}</td>
+                  <td className="text">
+                    {formatTimestamp(row.submittedAt) ?? <span className="zero">—</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Who is still playing, grouped by tribe, then everyone voted out, most recent first. */
 function CastSection({ season, castaways }: { season: Season; castaways: Castaway[] }) {
   const cast = castFor(season.number);
   const imageByName = new Map(cast?.castaways.map((c) => [c.shortName, c.image]) ?? []);
@@ -168,7 +235,8 @@ function CastSection({ season, castaways }: { season: Season; castaways: Castawa
   const remaining = castaways.filter((c) => c.eliminatedEpisode === null);
   const eliminated = castaways
     .filter((c) => c.eliminatedEpisode !== null)
-    .sort((a, b) => (a.eliminatedEpisode ?? 0) - (b.eliminatedEpisode ?? 0));
+    .sort((a, b) => (a.eliminatedEpisode ?? 0) - (b.eliminatedEpisode ?? 0))
+    .reverse();
 
   const tribes = new Map<string, { label: string | null; color: string | null; members: Castaway[] }>();
   for (const castaway of remaining) {

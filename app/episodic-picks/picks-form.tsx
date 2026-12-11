@@ -6,6 +6,7 @@ import type { Episode, Question, QuestionOption } from '@/lib/types';
 import type { CastawayStatus } from '@/lib/fandom';
 import { formatDeadline } from '@/lib/format';
 import { TribeBadge, type TribeBadgeTribes } from '@/components/tribe-badge';
+import { toast } from '@/components/toast';
 
 type FormQuestion = Question & { options: QuestionOption[] };
 type CastTribe = { key: string; label: string | null; color: string | null; badge: TribeBadgeTribes };
@@ -57,8 +58,9 @@ export function PicksForm({
   const [name, setName] = useState('');
   const [identified, setIdentified] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<'idle' | 'loading' | 'saving' | 'saved'>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'saving'>('idle');
+  // Set by a submit with gaps, so the unanswered questions stay outlined until they are filled in.
+  const [showMissing, setShowMissing] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [lateCode, setLateCode] = useState('');
   const [lateUnlocked, setLateUnlocked] = useState(false);
@@ -76,11 +78,11 @@ export function PicksForm({
     event.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('Enter your name to continue.');
+      toast('Enter your name to continue.', 'error');
+      document.getElementById('name')?.focus();
       return;
     }
 
-    setError(null);
     setStatus('loading');
     try {
       const response = await fetch(
@@ -96,7 +98,7 @@ export function PicksForm({
       window.localStorage.setItem('survivor.name', trimmed);
       setIdentified(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not look you up.');
+      toast(cause instanceof Error ? cause.message : 'Could not look you up.', 'error');
     } finally {
       setStatus('idle');
     }
@@ -104,7 +106,6 @@ export function PicksForm({
 
   async function unlockLate() {
     if (!lateCode.trim()) return;
-    setError(null);
     setCheckingCode(true);
     try {
       const response = await fetch('/api/late-code', {
@@ -115,8 +116,9 @@ export function PicksForm({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? 'Could not check that code.');
       setLateUnlocked(true);
+      toast('Late entry unlocked. Make your picks below.', 'ok');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not check that code.');
+      toast(cause instanceof Error ? cause.message : 'Could not check that code.', 'error');
     } finally {
       setCheckingCode(false);
     }
@@ -124,11 +126,19 @@ export function PicksForm({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setError(null);
 
-    const missing = questions.filter((q) => q.isRequired && !answers[q.id]);
+    const missing = questions.filter((q) => !answers[q.id]);
     if (missing.length > 0) {
-      setError(`Still to answer: ${missing.map((q) => q.prompt).join(', ')}`);
+      setShowMissing(true);
+      toast(
+        missing.length === 1
+          ? 'Answer every question before submitting — one is still blank.'
+          : `Answer every question before submitting — ${missing.length} are still blank.`,
+        'error',
+      );
+      const first = document.getElementById(`question-${missing[0].id}`);
+      first?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      first?.querySelector<HTMLElement>('input, select')?.focus({ preventScroll: true });
       return;
     }
 
@@ -148,9 +158,16 @@ export function PicksForm({
       if (!response.ok) throw new Error(data.error ?? 'Could not save your picks.');
 
       setSavedAt(data.submission?.submittedAt ?? new Date().toISOString());
-      setStatus('saved');
+      setShowMissing(false);
+      toast(
+        lateUnlocked
+          ? 'Late picks saved.'
+          : `Picks locked in. You can change them until ${deadline ?? 'the episode airs'}.`,
+        'ok',
+      );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save your picks.');
+      toast(cause instanceof Error ? cause.message : 'Could not save your picks.', 'error');
+    } finally {
       setStatus('idle');
     }
   }
@@ -178,7 +195,6 @@ export function PicksForm({
             maxLength={60}
           />
         </div>
-        {error && <div className="notice notice--error">{error}</div>}
         <button className="btn btn--primary" type="submit" disabled={status === 'loading'}>
           {status === 'loading' ? 'Checking…' : 'Continue'}
         </button>
@@ -200,7 +216,7 @@ export function PicksForm({
             setIdentified(false);
             setAnswers({});
             setSavedAt(null);
-            setStatus('idle');
+            setShowMissing(false);
             setLateCode('');
             setLateUnlocked(false);
           }}
@@ -286,14 +302,11 @@ export function PicksForm({
         </div>
       )}
 
-      {lateUnlocked && (
-        <div className="notice notice--ok">Late entry unlocked. Make your picks below.</div>
-      )}
-
       {questions.map((question) => (
         <fieldset
           key={question.id}
-          className="card stack"
+          id={`question-${question.id}`}
+          className={`card stack${showMissing && !answers[question.id] ? ' question--missing' : ''}`}
           style={{ border: '1px solid var(--hairline-soft)', margin: 0, gap: '0.75rem' }}
           disabled={!open}
         >
@@ -396,15 +409,6 @@ export function PicksForm({
           )}
         </fieldset>
       ))}
-
-      {error && <div className="notice notice--error">{error}</div>}
-      {status === 'saved' && (
-        <div className="notice notice--ok">
-          {lateUnlocked
-            ? 'Late picks saved.'
-            : `Picks locked in. You can change them until ${deadline ?? 'the episode airs'}.`}
-        </div>
-      )}
 
       {open && (
         <button className="btn btn--primary" type="submit" disabled={status === 'saving'}>

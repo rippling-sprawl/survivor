@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next';
 import type { Metadata } from 'next';
 import { Inter, Oswald } from 'next/font/google';
 import Link from 'next/link';
+import { Toaster } from '@/components/toast';
 import './globals.css';
 
 const oswald = Oswald({
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         <main>{children}</main>
+        <Toaster />
         <footer className="footer">
           <div className="footer__inner">
             <span>Outwit &middot; Outplay &middot; Outlast</span>

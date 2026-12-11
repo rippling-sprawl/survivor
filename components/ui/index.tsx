@@ -56,8 +56,29 @@ export function Notice({
   tone?: 'info' | 'error' | 'ok';
   children: React.ReactNode;
 }) {
-  const cls = tone === 'error' ? 'notice notice--error' : tone === 'ok' ? 'notice notice--ok' : 'notice';
+  const cls =
+    tone === 'error' ? 'notice notice--error' : tone === 'ok' ? 'notice notice--ok' : 'notice';
   return <div className={cls}>{children}</div>;
+}
+
+/**
+ * A participant's name with any parenthetical — "Matt (Freshlist)" — set smaller, so a
+ * disambiguating tag doesn't outweigh the name itself. Display only; the name is unchanged.
+ */
+export function PlayerName({ name }: { name: string }) {
+  return (
+    <>
+      {name.split(/(\([^)]*\))/).map((part, i) =>
+        part.startsWith('(') && part.endsWith(')') ? (
+          <span key={i} className="name-aside">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {

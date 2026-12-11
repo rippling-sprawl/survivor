@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from '@/components/toast';
 import type { Castaway, Season } from '@/lib/types';
 
 interface SeasonDetail {
@@ -53,7 +54,6 @@ export function SeasonsManager() {
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [detail, setDetail] = useState<SeasonDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const [number, setNumber] = useState('');
@@ -100,8 +100,6 @@ export function SeasonsManager() {
   async function create(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setError(null);
-    setMessage(null);
     try {
       const response = await fetch('/api/admin/seasons', {
         method: 'POST',
@@ -118,8 +116,9 @@ export function SeasonsManager() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? 'Could not create the season.');
-      setMessage(
+      toast(
         `Season ${body.season.number} created with ${body.castaways} castaways, and it is now the active season.`,
+        'ok',
       );
       setNumber('');
       setName('');
@@ -130,7 +129,7 @@ export function SeasonsManager() {
       setRosterText('');
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not create the season.');
+      toast(cause instanceof Error ? cause.message : 'Could not create the season.', 'error');
     } finally {
       setBusy(false);
     }
@@ -139,8 +138,6 @@ export function SeasonsManager() {
   async function declareWinner(shortName: string) {
     if (!detail) return;
     setBusy(true);
-    setError(null);
-    setMessage(null);
     try {
       const response = await fetch(`/api/admin/seasons/${detail.season.id}/winner`, {
         method: 'POST',
@@ -149,14 +146,15 @@ export function SeasonsManager() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? 'Could not set the winner.');
-      setMessage(
+      toast(
         shortName
           ? `${shortName} is the Sole Survivor. Every week's season-winner pick has been graded.`
           : 'Winner cleared — season-winner picks are back to zero.',
+        'ok',
       );
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not set the winner.');
+      toast(cause instanceof Error ? cause.message : 'Could not set the winner.', 'error');
     } finally {
       setBusy(false);
     }
@@ -165,7 +163,6 @@ export function SeasonsManager() {
   return (
     <div className="stack">
       {error && <div className="notice notice--error">{error}</div>}
-      {message && <div className="notice notice--ok">{message}</div>}
 
       {detail && (
         <section className="card stack">
