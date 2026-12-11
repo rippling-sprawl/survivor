@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from '@/components/toast';
-import { StatusBadge } from '@/components/ui';
-import { formatAirDate } from '@/lib/format';
+import { EpisodesTable } from '@/components/season-episodes';
 import type { Castaway, Episode, Season } from '@/lib/types';
 
 interface Overview {
@@ -254,37 +253,27 @@ export function FormsManager() {
             No episodes yet — generate the first one above.
           </p>
         ) : (
-          <ul className="list">
-            {[...episodes].reverse().map((episode) => (
-              <li key={episode.id} className="list__item">
-                <span>
-                  <Link href={`/admin/forms/${episode.id}`}>
-                    <strong>Episode {episode.episodeNumber}</strong>
-                  </Link>
-                  {episode.title ? ` — ${episode.title}` : ''}
-                  {episode.airDate && (
-                    <span className="muted small"> &middot; {formatAirDate(episode.airDate)}</span>
-                  )}
-                </span>
-                <span className="row">
-                  <StatusBadge status={episode.status} />
-                  <Link className="btn btn--ghost btn--sm" href={`/admin/forms/${episode.id}/results`}>
-                    Results
-                  </Link>
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--sm btn--icon"
-                    aria-label={`Delete Episode ${episode.episodeNumber}`}
-                    title="Delete episode"
-                    onClick={() => setPendingDelete(episode)}
-                    disabled={busy}
-                  >
-                    ✕
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <EpisodesTable
+            episodes={[...episodes].sort((a, b) => b.episodeNumber - a.episodeNumber)}
+            href={(episode) => `/admin/forms/${episode.id}`}
+            actions={(episode) => (
+              <span className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                <Link className="btn btn--ghost btn--sm" href={`/admin/forms/${episode.id}/results`}>
+                  Results
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm btn--icon"
+                  aria-label={`Delete Episode ${episode.episodeNumber}`}
+                  title="Delete episode"
+                  onClick={() => setPendingDelete(episode)}
+                  disabled={busy}
+                >
+                  ✕
+                </button>
+              </span>
+            )}
+          />
         )}
       </section>
 

@@ -71,7 +71,11 @@ export default async function LeaderboardPage() {
           <WinnerPicksTable grid={winnerPicks} />
         </section>
 
-        <SeasonEpisodes episodes={episodes} episodePicks={episodePicks} />
+        {/* Newest first, so the latest week is at the top. */}
+        <SeasonEpisodes
+          episodes={[...episodes].sort((a, b) => b.episodeNumber - a.episodeNumber)}
+          episodePicks={episodePicks}
+        />
 
         <p className="muted small" style={{ margin: 0 }}>
           <Link href="/archive">Past seasons</Link>
