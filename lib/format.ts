@@ -32,6 +32,27 @@ export function formatTimestamp(iso: string | null): string | null {
   return `${weekday}, ${shortDate(date, ET)}, ${time}`;
 }
 
+const WEEKDAYS: Record<string, string> = {
+  Sun: 'Sun.',
+  Mon: 'Mon.',
+  Tue: 'Tues.',
+  Wed: 'Wed.',
+  Thu: 'Thurs.',
+  Fri: 'Fri.',
+  Sat: 'Sat.',
+};
+
+/** "Tues. 8:30pm" — for timestamps within the current episode's week, where the date and ET go without saying. */
+export function formatWeekdayTime(iso: string | null): string | null {
+  if (!iso) return null;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: ET })
+      .formatToParts(new Date(iso))
+      .map((part) => [part.type, part.value]),
+  ) as Record<string, string>;
+  return `${WEEKDAYS[parts.weekday] ?? parts.weekday} ${parts.hour}:${parts.minute}${parts.dayPeriod.toLowerCase()}`;
+}
+
 export function formatAirDate(date: string | null): string | null {
   if (!date) return null;
   // Date-only values must not be shifted by the viewer's offset, so parse as UTC noon.

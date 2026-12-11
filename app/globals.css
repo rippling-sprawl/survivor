@@ -604,13 +604,6 @@ textarea {
   border-bottom: 0;
   background: var(--sand-deep);
 }
-/* The castaway a winner simulation is playing out, framed top to bottom. */
-.table .simulated {
-  border-inline: 2px solid var(--sunset);
-}
-.table thead th.simulated {
-  color: var(--sun);
-}
 .simulate {
   display: flex;
   flex-direction: column;

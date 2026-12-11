@@ -34,6 +34,7 @@ export default async function LeaderboardPage() {
       getScoredEpisodePicks(season),
       listCastaways(season.id),
     ]);
+    const winnerPicks = winnerPickGrid(episodePicks, castaways);
 
     return (
       <div className="page stack">
@@ -48,7 +49,10 @@ export default async function LeaderboardPage() {
             </p>
           </header>
           
-          <LeaderboardTable leaderboard={leaderboard} />
+          <LeaderboardTable
+            leaderboard={leaderboard}
+            winnerPicks={season.winnerCastawayName ? undefined : winnerPicks}
+          />
         </section>
 
         <section className="stack">
@@ -64,10 +68,7 @@ export default async function LeaderboardPage() {
               winner pays out at that week&rsquo;s rate.
             </div>
           )}
-          <WinnerPicksTable
-            grid={winnerPickGrid(episodePicks, castaways)}
-            standings={season.winnerCastawayName ? undefined : leaderboard.entries}
-          />
+          <WinnerPicksTable grid={winnerPicks} />
         </section>
 
         <SeasonEpisodes episodes={episodes} episodePicks={episodePicks} />

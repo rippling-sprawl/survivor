@@ -15,7 +15,9 @@ import { PicksCta } from './picks-cta';
 import { StatusBadge } from '@/components/ui';
 import { TribeBadge } from '@/components/tribe-badge';
 import { castFor } from '@/lib/cast';
-import { formatAirDate, formatDeadline, formatTimestamp } from '@/lib/format';
+import { formatAirDate, formatDeadline, formatWeekdayTime } from '@/lib/format';
+import { acceptsLateEntries } from '@/lib/late-codes';
+import { LateCodeButton } from '@/components/late-code-button';
 import type { Castaway, Episode, Season } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -106,7 +108,11 @@ export default async function HomePage() {
         </section>
 
         {episode && submissionStatus && (
-          <SubmissionStatus episode={episode} rows={submissionStatus} />
+          <SubmissionStatus
+            episode={episode}
+            rows={submissionStatus}
+            lateCodes={!open && acceptsLateEntries(episode)}
+          />
         )}
 
         {season && castaways.length > 0 && <CastSection season={season} castaways={castaways} />}
@@ -186,7 +192,16 @@ async function getSubmissionStatus(episodeId: string): Promise<SubmissionStatusR
   }));
 }
 
-function SubmissionStatus({ episode, rows }: { episode: Episode; rows: SubmissionStatusRow[] }) {
+function SubmissionStatus({
+  episode,
+  rows,
+  lateCodes,
+}: {
+  episode: Episode;
+  rows: SubmissionStatusRow[];
+  /** Past the deadline but not yet scored: anyone missing can be handed a late code. */
+  lateCodes: boolean;
+}) {
   const submitted = rows.filter((row) => row.submittedAt).length;
 
   return (
@@ -215,7 +230,13 @@ function SubmissionStatus({ episode, rows }: { episode: Episode; rows: Submissio
                 <tr key={row.userId}>
                   <td className="col-name">{row.displayName}</td>
                   <td className="text">
-                    {formatTimestamp(row.submittedAt) ?? <span className="zero">—</span>}
+                    {row.submittedAt ? (
+                      formatWeekdayTime(row.submittedAt)
+                    ) : lateCodes ? (
+                      <LateCodeButton episodeId={episode.id} name={row.displayName} />
+                    ) : (
+                      <span className="zero">—</span>
+                    )}
                   </td>
                 </tr>
               ))}
